@@ -23,6 +23,9 @@ from .errors import ExportError
 from .models import DIFFICULTIES
 
 GH3_TITLE_ID = 0x415607F7
+# Retraso que añade el codificador LAME al inicio (576 + 529 muestras a 48 kHz). GH3 no lo descuenta al
+# reproducir, así que se recorta del audio para que las notas caigan justo en el golpe.
+MP3_DELAY_S = 1105 / 48000
 RESOURCES = Path(__file__).resolve().parent.parent / "resources"
 
 
@@ -1018,7 +1021,7 @@ def build_gh3live(chart, info, out_path, preview_start=None, progress=None, canc
     timing = GH3Timing(chart, max(1.0, info.duration - chart.offset_s))
     p(0.05, "Xbox 360: codificando audio MP3…")
     shift = timing.pad - chart.offset_s
-    song_mp3 = encode_mp3(info.path, shift_s=shift, cancel=cancel)
+    song_mp3 = encode_mp3(info.path, shift_s=shift - MP3_DELAY_S, cancel=cancel)
     p(0.45, "Xbox 360: vista previa…")
     ps = preview_start if preview_start is not None else max(0.0, info.duration / 2 - 15)
     ps = max(0.0, min(ps, max(0.0, info.duration - 30)))

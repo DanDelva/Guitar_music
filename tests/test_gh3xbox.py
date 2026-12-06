@@ -146,7 +146,8 @@ def test_audio_inside_package_matches_notes(built, tmp_path):
     an = analyze(la.samples, la.sr)
     qb = {s[1]: s for s in G.parse_qb(G.split_pak(files[info["dlc_id"] + "_song.pak.xen"])[0][3])}
     vals = qb[G.K(info["dlc_id"] + "_song_expert")][3][1]
-    times = np.array(vals[0::3]) / 1000
+    # FFmpeg descuenta el retraso de LAME (cabecera LAME); GH3 no: aquí el audio aparece MP3_DELAY_S antes
+    times = np.array(vals[0::3]) / 1000 - G.MP3_DELAY_S
     err = np.array([np.min(np.abs(an.onset_times - t)) for t in times])
     assert np.mean(err < 0.03) > 0.95
 

@@ -14,3 +14,7 @@ SanicStudios, py360 y la comunidad de ScoreHero / Customs Creators.
 `gh3live/resources/gh3-mystery-script.qb` (script de DLC de GH3) proviene de los recursos de Onyx.
 
 Por la GPL, cualquier versión que distribuyas de este programa debe incluir su código fuente bajo la misma licencia.
+
+## lamejs (versión web)
+
+Codificador MP3 en JavaScript (LGPL-3), de zhuker/lamejs. La página lo carga desde jsDelivr y no lo incluye en el repositorio.

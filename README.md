@@ -63,8 +63,12 @@ sintetizan en el momento (sin derechos de autor).
 
 ## Versión web
 
-`web/index.html` hace todo en el navegador: analiza, genera, edita y descarga el ZIP de la carpeta, el
-paquete GH3Live y el `gh3_custom_cache`.
+`web/index.html` hace todo en el navegador, sin instalar nada: analiza, genera y edita la canción.
+**«Descargar para Xbox 360 (GH3Live)»** baja un ZIP con `Content\0000000000000000\415607F7\00000002\`,
+que trae el paquete `…_gh3live` y el `gh3_custom_cache`. **«Añadir mis canciones GH3…»** mete en el cache
+tus paquetes anteriores. El generador es `web/gh3x.js`, un port a JavaScript de `gh3xbox.py` que da salida
+idéntica byte a byte. El MP3 se codifica con lamejs (LGPL-3), que se carga desde jsDelivr la primera vez.
+Para reconstruir la página: `python web/build.py`.
 
 ## Licencia y créditos
 

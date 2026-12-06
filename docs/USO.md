@@ -94,6 +94,10 @@ Para pasarlo:
 2. Conecta la USB al Xbox 360 con RGH/JTAG, o cópialo al disco duro con Aurora/FTP en la misma ruta.
 3. En Guitar Hero III la canción aparece entre las descargables con Fácil, Medio, Difícil y Experto.
 
+**Desde la web:** pulsa **«Descargar para Xbox 360 (GH3Live)»**. Baja un ZIP con la misma carpeta
+`Content`: descomprímelo en la raíz de la USB. Antes de descargar, usa **«Añadir mis canciones GH3…»** con
+tus `…_gh3live` anteriores para que el `gh3_custom_cache` las incluya todas.
+
 **Otros juegos:** la carpeta normal se juega en Clone Hero y YARG (cópiala en `Songs`) y en GH3 PC (con GHTCP).
 
 ## Línea de comandos (conversión por lotes)

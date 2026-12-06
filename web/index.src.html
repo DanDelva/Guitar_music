@@ -167,20 +167,21 @@ code{background:#2a2538;border-radius:6px;padding:1px 6px;font-size:14px;overflo
   <div class="excols">
     <div class="card">
       <h3>Validación y descarga</h3>
-      <div class="tools"><button class="btn" id="validate" type="button">Validar chart</button><button class="btn pri" id="export" type="button">Descargar ZIP</button></div>
+      <div class="tools"><button class="btn pri" id="xbox" type="button">Descargar para Xbox 360 (GH3Live)</button><button class="btn" id="export" type="button">Carpeta para PC (ZIP)</button><button class="btn" id="validate" type="button">Validar chart</button></div>
+      <p class="hint" style="margin:6px 0 0">Para que el juego muestre <b>todas</b> tus canciones, añade las que ya tienes (archivos <code>…_gh3live</code>): entran al <code>gh3_custom_cache</code>.</p>
+      <div class="tools" style="margin-top:6px"><label class="btn" for="mine" style="cursor:pointer">Añadir mis canciones GH3…</label><input type="file" id="mine" multiple hidden><span class="hint" id="minecount" style="margin:0">Ninguna añadida</span></div>
       <ul class="issues" id="issues"></ul>
       <div class="files" id="files"></div>
     </div>
     <div class="card">
       <h3>Pasarla a tu Xbox 360</h3>
-      <p style="margin-top:0"><b>Lo más fácil:</b> la app de escritorio GH3Live (<a href="https://github.com/DanDelva/Guitar_music" style="color:var(--y)">github.com/DanDelva/Guitar_music</a>) crea el paquete de Xbox 360 sola, listo para la USB. El navegador no puede ejecutar el motor de Xbox 360.</p>
-      <p style="margin-bottom:4px"><b>Desde esta web, con Onyx:</b></p>
       <ol class="steps">
-        <li>Descomprime el ZIP. Te queda la carpeta <code>Artista - Título</code>.</li>
-        <li>Abre <b>Onyx Music Game Toolkit</b> (gratis: <a href="https://github.com/mtolly/onyx/releases" style="color:var(--y)">github.com/mtolly/onyx</a>) y arrastra la carpeta.</li>
-        <li>Elige <b>Guitar Hero III</b> y <b>Xbox 360</b>. Se crea el archivo <code>…_gh3live</code>.</li>
-        <li>Cópialo a <code>USB:\Content\0000000000000000\415607F7\00000002\</code>. Requiere consola RGH/JTAG.</li>
+        <li>Pulsa <b>Descargar para Xbox 360</b>. Se descarga un ZIP con la carpeta <code>Content</code>, que trae tu canción <code>…_gh3live</code> y el <code>gh3_custom_cache</code>.</li>
+        <li>Descomprime el ZIP en la <b>raíz</b> de tu memoria USB (FAT32). Si Windows pregunta, reemplaza el <code>gh3_custom_cache</code>.</li>
+        <li>Queda en <code>USB:\Content\0000000000000000\415607F7\00000002\</code>. Conéctala al Xbox 360 (RGH/JTAG) o cópialo al disco duro con Aurora/FTP.</li>
+        <li>En Guitar Hero III la canción aparece en las descargables con las 4 dificultades.</li>
       </ol>
+      <p class="hint" style="margin-top:10px">La primera vez se carga el codificador MP3 (lamejs, unos 150 KB). El paquete se crea en tu navegador: no se sube nada.</p>
       <p class="hint" style="margin-top:12px">La misma carpeta se juega directo en Clone Hero y YARG (dentro de <code>Songs</code>) y en GH3 PC con GHTCP.</p>
     </div>
   </div>
@@ -188,6 +189,7 @@ code{background:#2a2538;border-radius:6px;padding:1px 6px;font-size:14px;overflo
 </main>
 
 <script id="core">/*CORE*/</script>
+<script id="gh3x">/*GH3X*/</script>
 <script>
 {
 const $ = id => document.getElementById(id), GH = window.GH;
@@ -531,6 +533,46 @@ function validateUI() {
   return r;
 }
 $('validate').onclick = validateUI;
+let myPkgs = [];
+$('mine').onchange = async e => {
+  const out = [];
+  for (const f of e.target.files) { const data = new Uint8Array(await f.arrayBuffer()); try { const st = new GH.X.StfsReader(data); if (st.titleId === GH.X.TITLE_ID && f.name.toLowerCase() !== 'gh3_custom_cache') out.push({ name: f.name, data }); } catch (err) { } }
+  myPkgs = myPkgs.concat(out.filter(p => !myPkgs.some(q => q.name === p.name)));
+  $('minecount').textContent = myPkgs.length ? `${myPkgs.length} canción(es) añadida(s)` : 'Ninguna válida (deben ser paquetes …_gh3live de GH3)';
+  e.target.value = '';
+};
+function loadLame() {
+  if (window.lamejs) return Promise.resolve(window.lamejs);
+  const urls = ['https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js'];
+  return urls.reduce((p, u) => p.catch(() => new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = u; sc.onload = () => window.lamejs ? res(window.lamejs) : rej(); sc.onerror = rej; document.head.appendChild(sc); })), Promise.reject()).catch(() => { throw new Error('No se pudo cargar el codificador MP3 (lamejs). Revisa tu conexión a internet.'); });
+}
+$('xbox').onclick = async () => {
+  if (!S.chart) return; const files = $('files'), btn = $('xbox');
+  const r = validateUI(); if (r && !r.ok) { files.textContent = 'La chart tiene errores: revisa la validación.'; return; }
+  btn.disabled = true; stopPlay();
+  try {
+    progress(0.01, 'Cargando codificador MP3…');
+    const lame = await loadLame();
+    const chorus = S.an && S.an.sections.find(x => x.kind === 'chorus');
+    const info = Object.assign({}, S.info, { title: GH.sanitize(S.info.title, 'Cancion'), artist: GH.sanitize(S.info.artist, 'Desconocido'), previewStart: chorus ? chorus.start : undefined });
+    const res = await GH.X.buildGh3live(S.chart, info, S.buf, lame, (f, m) => progress(0.02 + 0.9 * f, m));
+    progress(0.94, 'Creando gh3_custom_cache…'); await new Promise(z => setTimeout(z, 20));
+    const cache = GH.X.buildCustomCache([...myPkgs.filter(p => p.name !== res.name), { name: res.name, data: res.pkg }]);
+    const dir = 'Content/0000000000000000/415607F7/00000002/', te = new TextEncoder();
+    const leeme = `CÓMO PASAR LA CANCIÓN A TU XBOX 360 (Guitar Hero III)\r\n\r\n1. Descomprime este ZIP en la RAÍZ de tu memoria USB (FAT32).\r\n   Debe quedar: USB:\\Content\\0000000000000000\\415607F7\\00000002\\${res.name}\r\n   Si Windows pregunta, REEMPLAZA el gh3_custom_cache anterior.\r\n2. Conecta la USB al Xbox 360 (RGH/JTAG) o cópialo al disco duro con Aurora/FTP en la misma ruta.\r\n3. En Guitar Hero III la canción aparece en las descargables con las 4 dificultades.\r\n\r\ngh3_custom_cache incluye ${cache.count} canción(es). Para que salgan todas tus canciones, en la web añade antes tus\r\narchivos …_gh3live ya hechos con «Añadir mis canciones GH3…».\r\n`;
+    const zip = new Blob(GH.makeZip([{ name: dir + res.name, data: res.pkg }, { name: dir + 'gh3_custom_cache', data: cache.pkg }, { name: 'LEEME - como pasarlo al Xbox 360.txt', data: te.encode(leeme) }]), { type: 'application/zip' });
+    hide('prog');
+    files.textContent = `Listo: ${res.name} + gh3_custom_cache (${cache.count} canción/es) · ${(zip.size / 1048576).toFixed(1)} MB`;
+    if (!myPkgs.some(p => p.name === res.name)) myPkgs.push({ name: res.name, data: res.pkg });
+    $('minecount').textContent = `${myPkgs.length} canción(es) en el cache de esta sesión`;
+    if (!downloads) { files.textContent += ' · La descarga no está disponible en esta vista: abre esta página en claude.ai desde un navegador.'; return; }
+    await downloads.save({ filename: `Xbox 360 - ${info.title}.zip`, data: zip });
+    files.textContent = '✔ Descargado. ' + files.textContent;
+  } catch (e) {
+    hide('prog');
+    files.textContent = e && e.code === 'declined' ? 'Descarga cancelada.' : 'No se pudo crear el paquete de Xbox 360: ' + (e.message || e.code || e);
+  } finally { btn.disabled = false; }
+};
 $('export').onclick = async () => {
   if (!S.chart) return; const files = $('files');
   try {

@@ -4,6 +4,7 @@
 'use strict';
 const GH = root.GH, DIFFS = GH.DIFFS;
 const TITLE_ID = 0x415607F7;
+const MP3_DELAY_S = 1105 / 48000; // retraso del codificador LAME; GH3 no lo descuenta: se recorta del audio
 const enc = s => new TextEncoder().encode(s);
 const latin1 = s => Uint8Array.from(String(s), c => c.charCodeAt(0) & 255);
 
@@ -367,7 +368,7 @@ async function buildGh3live(chart, info, audioBuffer, lame, progress) {
     if (fades) { g.gain.setValueAtTime(0, 0); g.gain.linearRampToValueAtTime(1, fades[0]); g.gain.setValueAtTime(1, Math.max(fades[0], len - fades[1])); g.gain.linearRampToValueAtTime(0, len); }
     const r = await ctx.startRendering(); return [r.getChannelData(0), r.numberOfChannels > 1 ? r.getChannelData(1) : r.getChannelData(0)];
   };
-  const songLen = audioBuffer.duration - chart.offset + tm.pad, [L, R] = await render(-shift, songLen);
+  const songLen = audioBuffer.duration - chart.offset + tm.pad, [L, R] = await render(MP3_DELAY_S - shift, songLen);
   const song = await encodeMp3(L, R, lame, f => P(0.05 + 0.6 * f, 'Xbox 360: codificando MP3…'));
   const ps = Math.max(0, Math.min(info.previewStart ?? audioBuffer.duration / 2 - 15, audioBuffer.duration - 30)), [pl, pr] = await render(ps, Math.min(30, audioBuffer.duration - ps), [2, 5]);
   const prev = await encodeMp3(pl, pr, lame, f => P(0.65 + 0.15 * f, 'Xbox 360: vista previa…'));
