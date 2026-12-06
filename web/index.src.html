@@ -176,9 +176,9 @@ code{background:#2a2538;border-radius:6px;padding:1px 6px;font-size:14px;overflo
     <div class="card">
       <h3>Pasarla a tu Xbox 360</h3>
       <ol class="steps">
-        <li>Pulsa <b>Descargar para Xbox 360</b>. Se descarga un ZIP con la carpeta <code>Content</code>, que trae tu canción <code>…_gh3live</code> y el <code>gh3_custom_cache</code>.</li>
-        <li>Descomprime el ZIP en la <b>raíz</b> de tu memoria USB (FAT32). Si Windows pregunta, reemplaza el <code>gh3_custom_cache</code>.</li>
-        <li>Queda en <code>USB:\Content\0000000000000000\415607F7\00000002\</code>. Conéctala al Xbox 360 (RGH/JTAG) o cópialo al disco duro con Aurora/FTP.</li>
+        <li>Pulsa <b>Descargar para Xbox 360</b>. El ZIP trae solo tu canción <code>…_gh3live</code> y el <code>gh3_custom_cache</code>.</li>
+        <li>Cópialos a tu USB (FAT32), en la carpeta de abajo. Si Windows pregunta, reemplaza el <code>gh3_custom_cache</code>.</li>
+        <li>Ruta: <code>USB:\Content\0000000000000000\415607F7\00000002\</code>. Conéctala al Xbox 360 (RGH/JTAG) o cópialo al disco duro con Aurora/FTP.</li>
         <li>En Guitar Hero III la canción aparece en las descargables con las 4 dificultades.</li>
       </ol>
       <p class="hint" style="margin-top:10px">La primera vez se carga el codificador MP3 (lamejs, unos 150 KB). El paquete se crea en tu navegador: no se sube nada.</p>
@@ -558,8 +558,8 @@ $('xbox').onclick = async () => {
     const res = await GH.X.buildGh3live(S.chart, info, S.buf, lame, (f, m) => progress(0.02 + 0.9 * f, m));
     progress(0.94, 'Creando gh3_custom_cache…'); await new Promise(z => setTimeout(z, 20));
     const cache = GH.X.buildCustomCache([...myPkgs.filter(p => p.name !== res.name), { name: res.name, data: res.pkg }]);
-    const dir = 'Content/0000000000000000/415607F7/00000002/', te = new TextEncoder();
-    const leeme = `CÓMO PASAR LA CANCIÓN A TU XBOX 360 (Guitar Hero III)\r\n\r\n1. Descomprime este ZIP en la RAÍZ de tu memoria USB (FAT32).\r\n   Debe quedar: USB:\\Content\\0000000000000000\\415607F7\\00000002\\${res.name}\r\n   Si Windows pregunta, REEMPLAZA el gh3_custom_cache anterior.\r\n2. Conecta la USB al Xbox 360 (RGH/JTAG) o cópialo al disco duro con Aurora/FTP en la misma ruta.\r\n3. En Guitar Hero III la canción aparece en las descargables con las 4 dificultades.\r\n\r\ngh3_custom_cache incluye ${cache.count} canción(es). Para que salgan todas tus canciones, en la web añade antes tus\r\narchivos …_gh3live ya hechos con «Añadir mis canciones GH3…».\r\n`;
+    const dir = '', te = new TextEncoder();
+    const leeme = `CÓMO PASAR LA CANCIÓN A TU XBOX 360 (Guitar Hero III)\r\n\r\n1. Copia ${res.name} y gh3_custom_cache a tu USB (FAT32) en:\r\n   USB:\\Content\\0000000000000000\\415607F7\\00000002\\\r\n   Si Windows pregunta, REEMPLAZA el gh3_custom_cache anterior.\r\n2. Conecta la USB al Xbox 360 (RGH/JTAG) o cópialo al disco duro con Aurora/FTP en la misma ruta.\r\n3. En Guitar Hero III la canción aparece en las descargables con las 4 dificultades.\r\n\r\ngh3_custom_cache incluye ${cache.count} canción(es). Para que salgan todas tus canciones, en la web añade antes tus\r\narchivos …_gh3live ya hechos con «Añadir mis canciones GH3…».\r\n`;
     const zip = new Blob(GH.makeZip([{ name: dir + res.name, data: res.pkg }, { name: dir + 'gh3_custom_cache', data: cache.pkg }, { name: 'LEEME - como pasarlo al Xbox 360.txt', data: te.encode(leeme) }]), { type: 'application/zip' });
     hide('prog');
     files.textContent = `Listo: ${res.name} + gh3_custom_cache (${cache.count} canción/es) · ${(zip.size / 1048576).toFixed(1)} MB`;

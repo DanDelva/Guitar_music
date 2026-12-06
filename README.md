@@ -14,7 +14,8 @@ Todo se procesa en tu computadora: **ninguna canción se sube a internet**.
 2. Doble clic en **`instalar.bat`** (crea un entorno propio, instala todo, incluido FFmpeg, y hace una autoprueba).
 3. Doble clic en **`ejecutar.bat`**.
 4. Arrastra tu canción → **Generar Chart AI** → (opcional) **Editar Chart** → **Exportar GH3Live**.
-5. Copia la carpeta `Content` de «… - Xbox 360 (copiar a la USB)» a la raíz de tu USB y conéctala al Xbox 360 (RGH/JTAG).
+5. Elige dónde guardar el `…_gh3live` y el `gh3_custom_cache` (puede ser directo la USB) y pásalos a
+   `USB:\Content\0000000000000000\415607F7\00000002\`. Conéctala al Xbox 360 (RGH/JTAG).
 
 ¿Prefieres un `.exe` sin Python? Ejecuta `scripts\build_exe.bat` una vez y copia la carpeta
 `dist\GH3Live Audio Converter AI\` a donde quieras.
@@ -33,7 +34,7 @@ Manuales: [Instalación](docs/INSTALACION.md) · [Uso](docs/USO.md) · [Formato 
 | Reglas | Sin notas imposibles, acordes válidos por dificultad, límite de repeticiones, separación mínima, escalado correcto |
 | Editor | Carriles estilo Guitar Hero, autopista en perspectiva, zoom, añadir/mover/borrar, sostenidos, deshacer/rehacer, cambio de BPM (×2/÷2), offset, auto-sincronización, corrección de timing, ajustes por nota |
 | Exportación | Carpeta con `notes.chart`, `notes.mid`, `song.ini`, `song.ogg`/`song.mp3`, carátula e informe; validada leyendo de nuevo los archivos |
-| Xbox 360 | Genera él mismo el paquete LIVE de Guitar Hero III (`…_gh3live`: audio MP3 en FSB cifrado, chart en QB, lista de DLC) y el `gh3_custom_cache` con todas tus canciones, en `Content/0000000000000000/415607F7/00000002/` |
+| Xbox 360 | Genera él mismo el paquete LIVE de Guitar Hero III (`…_gh3live`: audio MP3 en FSB cifrado, chart en QB, lista de DLC) y el `gh3_custom_cache` con todas tus canciones, guardados directo en la carpeta que elijas |
 
 ## Resultados medidos (pruebas automáticas)
 
@@ -64,8 +65,8 @@ sintetizan en el momento (sin derechos de autor).
 ## Versión web
 
 `web/index.html` hace todo en el navegador, sin instalar nada: analiza, genera y edita la canción.
-**«Descargar para Xbox 360 (GH3Live)»** baja un ZIP con `Content\0000000000000000\415607F7\00000002\`,
-que trae el paquete `…_gh3live` y el `gh3_custom_cache`. **«Añadir mis canciones GH3…»** mete en el cache
+**«Descargar para Xbox 360 (GH3Live)»** baja un ZIP con solo el paquete
+`…_gh3live` y el `gh3_custom_cache`. **«Añadir mis canciones GH3…»** mete en el cache
 tus paquetes anteriores. El generador es `web/gh3x.js`, un port a JavaScript de `gh3xbox.py` que da salida
 idéntica byte a byte. El MP3 se codifica con lamejs (LGPL-3), que se carga desde jsDelivr la primera vez.
 Para reconstruir la página: `python web/build.py`.

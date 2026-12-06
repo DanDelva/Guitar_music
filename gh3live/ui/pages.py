@@ -483,17 +483,19 @@ class ExportPage(QWidget):
         expl = QLabel("El programa crea él mismo el archivo <b>…_gh3live</b>: audio MP3 cifrado, chart en el formato "
                       "interno de Guitar Hero III con las 4 dificultades y paquete LIVE de Xbox 360. También rehace "
                       "<b>gh3_custom_cache</b>, la lista que hace que el juego muestre <i>todas</i> tus canciones. "
-                      "Te deja una carpeta <b>Content</b> lista para copiar a la raíz de tu USB. Requiere RGH/JTAG.")
+                      "Al exportar te pregunta dónde guardarlos: elige tu carpeta de canciones o directamente "
+                      "<b>USB:\\Content\\0000000000000000\\415607F7\\00000002</b>. El cache incluye todas las "
+                      "canciones …_gh3live de esa carpeta. Requiere RGH/JTAG.")
         expl.setWordWrap(True)
         expl.setTextFormat(Qt.RichText)
         c4.lay.addWidget(expl)
         self.lib = QLineEdit(win.db.get("xbox_library", ""))
-        self.lib.setPlaceholderText("Biblioteca automática (junto a la carpeta de salida)")
-        self.lib.setToolTip("Carpeta donde guardas todos tus paquetes GH3 (por ejemplo, la de tus canciones hechas). "
-                            "El gh3_custom_cache incluirá todas las canciones de esta carpeta.")
+        self.lib.setPlaceholderText("Se pregunta al exportar")
+        self.lib.setToolTip("Carpeta donde se guardan el _gh3live y el gh3_custom_cache. "
+                            "El cache incluye todas las canciones …_gh3live de esa carpeta.")
         b_lib = tool_button("Elegir…", "folder")
         b_lib.clicked.connect(self._browse_lib)
-        c4.lay.addWidget(HRow(QLabel("Biblioteca de canciones GH3:"), self.lib, b_lib))
+        c4.lay.addWidget(HRow(QLabel("Guardar _gh3live en:"), self.lib, b_lib))
         self.b_cache = tool_button("Crear gh3_custom_cache con archivos que elija…", "list")
         self.b_cache.clicked.connect(self._make_cache)
         c4.lay.addWidget(HRow(self.b_cache, stretch_last=True))
@@ -573,6 +575,12 @@ class ExportPage(QWidget):
             QMessageBox.information(self, "Exportar", "Primero importa una canción y genera la chart.")
             return
         w.db.set("export_dir", self.out.text())
+        if self.chk_xbox.isChecked():
+            d = QFileDialog.getExistingDirectory(self, "¿Dónde guardo el archivo _gh3live y el gh3_custom_cache?",
+                                                 self.lib.text().strip() or self.out.text() or str(Path.home()))
+            if not d:
+                return
+            self.lib.setText(d)
         from ..core.export import ExportOptions, export_song
         opts = ExportOptions(audio_format=self.fmt.currentData(), write_midi=self.chk_mid.isChecked(),
                              ascii_names=self.chk_ascii.isChecked(), xbox360=self.chk_xbox.isChecked(),
@@ -587,24 +595,24 @@ class ExportPage(QWidget):
         w.run_task("Exportando", job, self._done, on_fail=self._fail)
 
     def _done(self, res):
-        self.last = res.usb_folder or res.folder
+        self.last = res.library or res.folder
         self.b_open.setEnabled(True)
         self.show_report(res.chart_report.issues + res.package_report.issues)
         files = ", ".join(res.files)
         html = (f"<p><b style='color:{theme.OK}'>✔ Canción exportada y verificada con las 4 dificultades.</b></p>"
                 f"<p>Carpeta (Clone Hero / YARG / GH3 PC): {res.folder}<br>Archivos: {files}</p>")
-        if res.usb_folder:
+        if res.xbox_file:
             html += (f"<p><b style='color:{theme.OK}'>✔ GH3Live listo:</b> {res.xbox_file.name} "
                      f"+ gh3_custom_cache ({res.cache_songs} "
-                     f"{'canción' if res.cache_songs == 1 else 'canciones'} en tu biblioteca)</p>"
-                     f"<p>Copia la carpeta <b>Content</b> que está en<br>{res.usb_folder}<br>a la raíz de tu "
-                     "memoria USB (reemplaza el gh3_custom_cache anterior) y conéctala al Xbox 360.</p>")
-            self.b_open.setText(" Abrir carpeta para la USB")
+                     f"{'canción' if res.cache_songs == 1 else 'canciones'})</p>"
+                     f"<p>Guardados en: {res.library}<br>Pásalos a USB:\\Content\\0000000000000000\\415607F7\\00000002\\ "
+                     "(reemplaza el gh3_custom_cache anterior).</p>")
+            self.b_open.setText(" Abrir carpeta del _gh3live")
         elif res.xbox_error:
             html += f"<p><b style='color:#ff6b6b'>No se pudo crear el paquete de Xbox 360:</b><br>{res.xbox_error}</p>"
             self.b_open.setText(" Abrir carpeta")
         self.result.setText(html)
-        self.win.db.log("exportar", str(res.usb_folder or res.folder))
+        self.win.db.log("exportar", str(res.library or res.folder))
 
     def _fail(self, msg):
         self.result.setText(f"<p><b style='color:#ff6b6b'>No se exportó.</b></p><p>{msg}</p>")

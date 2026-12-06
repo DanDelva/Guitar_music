@@ -78,24 +78,21 @@ Si hay errores que harían injugable la chart, no se exporta nada y se explica e
 ## 6. Pasar al Xbox 360
 
 Con la casilla **«Crear también el paquete GH3Live y el gh3_custom_cache»** activada (lo está por defecto),
-al exportar se crea la carpeta **«<Artista - Título> - Xbox 360 (copiar a la USB)»** con:
+al exportar el programa **te pregunta dónde guardar** y deja ahí, sin subcarpetas:
 
-* `Content\0000000000000000\415607F7\00000002\<Título>_gh3live`: la canción.
-* `…\00000002\gh3_custom_cache`: la lista de **todas** tus canciones personalizadas.
+* `<Título>_gh3live`: la canción.
+* `gh3_custom_cache`: la lista con **todas** las canciones `…_gh3live` de esa carpeta.
 
-**Biblioteca:** pon en «Biblioteca de canciones GH3» la carpeta donde guardas tus `…_gh3live`, por ejemplo
-`C.Hechas`. Cada canción nueva se guarda ahí y el `gh3_custom_cache` se rehace con todas. Así el juego
-muestra la lista completa y no solo la última. Si quieres un cache con archivos concretos, usa **«Crear
-gh3_custom_cache con archivos que elija…»**.
+Puedes elegir tu carpeta de canciones (por ejemplo `C.Hechas`) o directamente la de la USB:
+`USB:\Content\0000000000000000\415607F7\00000002\`. Si eliges otra carpeta, copia los dos archivos a esa
+ruta de la USB y reemplaza el `gh3_custom_cache` anterior. Conecta la USB al Xbox 360 (RGH/JTAG) o cópialos
+al disco duro con Aurora/FTP en la misma ruta. En Guitar Hero III la canción aparece entre las descargables
+con Fácil, Medio, Difícil y Experto.
 
-Para pasarlo:
+Para armar un cache con archivos concretos, usa **«Crear gh3_custom_cache con archivos que elija…»**.
 
-1. Copia la carpeta `Content` a la raíz de tu USB (FAT32). Si Windows pregunta, reemplaza el `gh3_custom_cache`.
-2. Conecta la USB al Xbox 360 con RGH/JTAG, o cópialo al disco duro con Aurora/FTP en la misma ruta.
-3. En Guitar Hero III la canción aparece entre las descargables con Fácil, Medio, Difícil y Experto.
-
-**Desde la web:** pulsa **«Descargar para Xbox 360 (GH3Live)»**. Baja un ZIP con la misma carpeta
-`Content`: descomprímelo en la raíz de la USB. Antes de descargar, usa **«Añadir mis canciones GH3…»** con
+**Desde la web:** pulsa **«Descargar para Xbox 360 (GH3Live)»**. Baja un ZIP con solo el `…_gh3live` y el
+`gh3_custom_cache`: cópialos a esa ruta de la USB. Antes de descargar, usa **«Añadir mis canciones GH3…»** con
 tus `…_gh3live` anteriores para que el `gh3_custom_cache` las incluya todas.
 
 **Otros juegos:** la carpeta normal se juega en Clone Hero y YARG (cópiala en `Songs`) y en GH3 PC (con GHTCP).

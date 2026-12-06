@@ -14,7 +14,7 @@ def main(argv=None):
     ap.add_argument("--ai", action="store_true", help="usar separación de instrumentos con Demucs")
     ap.add_argument("--mp3", action="store_true", help="exportar audio como song.mp3 en lugar de song.ogg")
     ap.add_argument("--xbox", action="store_true", help="crear también el paquete GH3Live de Xbox 360 (Guitar Hero III)")
-    ap.add_argument("--biblioteca", default="", help="carpeta con tus paquetes GH3 para el gh3_custom_cache")
+    ap.add_argument("--biblioteca", default="", help="carpeta donde guardar el _gh3live y el gh3_custom_cache (incluye todas las canciones de ahí)")
     ap.add_argument("--cache", action="store_true",
                     help="solo crear gh3_custom_cache con los paquetes dados (los argumentos son paquetes …_gh3live)")
     a = ap.parse_args(argv)
@@ -43,9 +43,8 @@ def main(argv=None):
                   ", ".join(f"{d} {len({n.tick for n in chart.notes[d]})}" for d in chart.notes))
             for i in res.chart_report.issues:
                 print(f"    aviso: {i.message}")
-            if res.usb_folder:
-                print(f"    Xbox 360: {res.xbox_file.name} + gh3_custom_cache ({res.cache_songs} canciones). "
-                      f"Copia la carpeta Content de «{res.usb_folder}» a la raíz de la USB")
+            if res.xbox_file:
+                print(f"    Xbox 360: {res.xbox_file} + gh3_custom_cache ({res.cache_songs} canciones)")
             elif res.xbox_error:
                 print(f"    Xbox 360 FALLÓ: {res.xbox_error}", file=sys.stderr)
                 rc = 1

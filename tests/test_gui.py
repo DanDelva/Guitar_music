@@ -92,14 +92,20 @@ def test_full_gui_flow(app, tmp_path, monkeypatch):
     exp = win.pages["export"]
     exp.out.setText(str(tmp_path / "out"))
     exp.validate()
-    exp.export()
+    from PySide6.QtWidgets import QFileDialog
+    usb = tmp_path / "USB" / "Content" / "0000000000000000" / "415607F7" / "00000002"
+    orig = QFileDialog.getExistingDirectory
+    QFileDialog.getExistingDirectory = staticmethod(lambda *a, **k: str(usb))   # el usuario elige la USB
+    try:
+        exp.export()
+    finally:
+        QFileDialog.getExistingDirectory = orig
     assert wait_until(app, lambda: exp.last is not None and not win.busy())
     for _ in range(5):
         app.processEvents()
-    assert exp.last.name.endswith("(copiar a la USB)"), exp.last
-    gh3 = sorted(p.name for p in (exp.last / "Content" / "0000000000000000" / "415607F7" / "00000002").iterdir())
-    assert gh3 == ["Prueba Sintetica_gh3live", "gh3_custom_cache"]
-    song_dir = exp.last.parent / "GH3Live Tests - Prueba Sintetica"
+    assert exp.last == usb, exp.last
+    assert sorted(p.name for p in usb.iterdir()) == ["Prueba Sintetica_gh3live", "gh3_custom_cache"]
+    song_dir = tmp_path / "out" / "GH3Live Tests - Prueba Sintetica"
     files = {p.name for p in song_dir.iterdir()}
     assert {"notes.chart", "notes.mid", "song.ini", "song.ogg"} <= files
     if shots:

@@ -152,7 +152,7 @@ def test_audio_inside_package_matches_notes(built, tmp_path):
     assert np.mean(err < 0.03) > 0.95
 
 
-def test_export_builds_usb_folder_and_cache_with_library(built, tmp_path):
+def test_export_saves_gh3live_directly_with_cache(built, tmp_path):
     from gh3live.core.export import ExportOptions, export_song
     _, la, chart, info, out = built
     lib = tmp_path / "C.Hechas"
@@ -163,8 +163,8 @@ def test_export_builds_usb_folder_and_cache_with_library(built, tmp_path):
     la.info.title, la.info.artist = "Nueva", "Artista"
     res = export_song(chart, la.info, tmp_path / "salida", None, ExportOptions(xbox360=True, xbox_library=str(lib)))
     assert not res.xbox_error, res.xbox_error
-    dest = res.usb_folder / "Content" / "0000000000000000" / "415607F7" / "00000002"
-    assert sorted(p.name for p in dest.iterdir()) == ["Nueva_gh3live", "gh3_custom_cache"]
+    dest = lib                                                       # se guarda directo, sin subcarpetas
+    assert res.xbox_file == lib / "Nueva_gh3live" and res.cache_file == lib / "gh3_custom_cache"
     assert res.cache_songs == 2
     assert (lib / "Nueva_gh3live").is_file() and (lib / "gh3_custom_cache").is_file()
     assert G.STFSReader((dest / "Nueva_gh3live").read_bytes()).verify()
