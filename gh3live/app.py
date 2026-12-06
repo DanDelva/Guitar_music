@@ -30,15 +30,25 @@ def selftest():
         w.setsampwidth(2)
         w.setframerate(sr)
         w.writeframes((np.clip(y / np.abs(y).max(), -1, 1) * 32000).astype("<i2").tobytes())
-    res, an, chart = convert_file(str(wav), tmp / "out")
+    from .core.export import ExportOptions
+    res, an, chart = convert_file(str(wav), tmp / "out",
+                                  options=ExportOptions(xbox360=True, xbox_library=str(tmp / "biblioteca")))
     print(f"BPM detectado: {an.bpm:.1f} (esperado {bpm})")
     print("Archivos:", ", ".join(res.files))
     print("Paquete:", res.package_report.text())
-    ok = res.package_report.ok and abs(an.bpm - bpm) < 3
+    xbox_ok = False
+    if res.xbox_file:
+        from .core.gh3xbox import STFSReader
+        xbox_ok = STFSReader(res.xbox_file.read_bytes()).verify() and res.cache_songs == 1
+        print("Xbox 360:", res.xbox_file.name, "+ gh3_custom_cache", "OK" if xbox_ok else "FALLÓ")
+    else:
+        print("Xbox 360 FALLÓ:", res.xbox_error)
+    ok = res.package_report.ok and abs(an.bpm - bpm) < 3 and xbox_ok
     print("AUTOPRUEBA:", "OK" if ok else "FALLÓ")
     from .core.paths import app_data_dir
     log = app_data_dir() / "selftest.log"
     log.write_text(f"BPM {an.bpm:.1f}\nArchivos: {', '.join(res.files)}\n{res.package_report.text()}\n"
+                   f"Xbox 360: {'OK' if xbox_ok else 'FALLO ' + res.xbox_error}\n"
                    f"AUTOPRUEBA: {'OK' if ok else 'FALLO'}\n", encoding="utf-8")
     return 0 if ok else 1
 

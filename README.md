@@ -2,9 +2,9 @@
 
 Aplicación de escritorio que convierte **cualquier canción** (MP3, WAV, FLAC, OGG, M4A, WMA…) en una
 **canción jugable de Guitar Hero III para Xbox 360**: genera las 4 dificultades (Fácil, Medio, Difícil y
-Experto), te deja editarlas y crea el paquete **GH3Live** listo para copiar a la memoria USB. Todo pasa
-dentro de la app; el motor de Xbox 360 (Onyx) se descarga y se usa en segundo plano. La misma
-exportación sirve también para Clone Hero, YARG y GH3 PC.
+Experto), te deja editarlas y crea él mismo el paquete **GH3Live** y el **gh3_custom_cache**, listos para
+copiar a la memoria USB. No necesita Onyx ni ningún otro programa. La misma exportación sirve también para
+Clone Hero, YARG y GH3 PC.
 
 Todo se procesa en tu computadora: **ninguna canción se sube a internet**.
 
@@ -33,7 +33,7 @@ Manuales: [Instalación](docs/INSTALACION.md) · [Uso](docs/USO.md) · [Formato 
 | Reglas | Sin notas imposibles, acordes válidos por dificultad, límite de repeticiones, separación mínima, escalado correcto |
 | Editor | Carriles estilo Guitar Hero, autopista en perspectiva, zoom, añadir/mover/borrar, sostenidos, deshacer/rehacer, cambio de BPM (×2/÷2), offset, auto-sincronización, corrección de timing, ajustes por nota |
 | Exportación | Carpeta con `notes.chart`, `notes.mid`, `song.ini`, `song.ogg`/`song.mp3`, carátula e informe; validada leyendo de nuevo los archivos |
-| Xbox 360 | Paquete LIVE de Guitar Hero III (`…_gh3live`) creado con el motor de Onyx integrado, verificado (cabecera LIVE, Title ID 415607F7) y colocado en `Content/0000000000000000/415607F7/00000002/` |
+| Xbox 360 | Genera él mismo el paquete LIVE de Guitar Hero III (`…_gh3live`: audio MP3 en FSB cifrado, chart en QB, lista de DLC) y el `gh3_custom_cache` con todas tus canciones, en `Content/0000000000000000/415607F7/00000002/` |
 
 ## Resultados medidos (pruebas automáticas)
 
@@ -47,7 +47,8 @@ Manuales: [Instalación](docs/INSTALACION.md) · [Uso](docs/USO.md) · [Formato 
 ```
 .venv\Scripts\python -m gh3live.cli "mi cancion.mp3" -o "Canciones GH"
 .venv\Scripts\python -m gh3live.cli *.mp3 --mp3        (varias a la vez, audio en MP3)
-.venv\Scripts\python -m gh3live.cli cancion.mp3 --xbox  (también el paquete de Xbox 360)
+.venv\Scripts\python -m gh3live.cli cancion.mp3 --xbox --biblioteca "C:\C.Hechas"   (también GH3Live + cache)
+.venv\Scripts\python -m gh3live.cli --cache "C:\C.Hechas\*_gh3live" -o salida        (solo gh3_custom_cache)
 ```
 
 ## Pruebas
@@ -55,22 +56,20 @@ Manuales: [Instalación](docs/INSTALACION.md) · [Uso](docs/USO.md) · [Formato 
 ```
 .venv\Scripts\python -m pytest -q
 ```
-37 pruebas: importación, archivos corruptos, BPM, onsets, solos y riffs, mapa de tempo, sincronía,
+44 pruebas: importación, archivos corruptos, BPM, onsets, solos y riffs, mapa de tempo, sincronía,
 dificultades, determinismo, offset, cambio de BPM, editor (deshacer/rehacer), formatos, exportación
-completa, integridad, paquete de Xbox 360 (con un Onyx simulado), base de datos e interfaz (flujo completo, cancelación, arrastrar y soltar). Las canciones de prueba se
+completa, integridad, paquete GH3Live y gh3_custom_cache (formatos binarios, hashes y sincronía del audio dentro del paquete), base de datos e interfaz (flujo completo, cancelación, arrastrar y soltar). Las canciones de prueba se
 sintetizan en el momento (sin derechos de autor).
 
 ## Versión web
 
-`web/index.html` es una versión que funciona solo con el navegador. Analiza, genera, edita y descarga
-la carpeta en un ZIP. El paquete de Xbox 360 lo crea solo la versión de escritorio, porque el motor de
-Onyx es un programa de Windows y un navegador no puede ejecutarlo.
+`web/index.html` hace todo en el navegador: analiza, genera, edita y descarga el ZIP de la carpeta, el
+paquete GH3Live y el `gh3_custom_cache`.
 
-## Créditos
+## Licencia y créditos
 
-El paquete de Xbox 360 lo genera **Onyx Music Game Toolkit** de mtolly (GPL v3, https://github.com/mtolly/onyx).
-La app lo descarga desde sus releases oficiales y lo maneja por línea de comandos; Onyx no forma parte de
-este repositorio.
+GPL v3 (`LICENSE`). El generador de Xbox 360 es un port de Onyx Music Game Toolkit de mtolly
+(GPL v3). Detalles en `CREDITOS.md`.
 
 ## Estructura
 
@@ -87,7 +86,7 @@ gh3live/
     chart_format.py notes.chart / notes.mid / song.ini
     validate.py    jugabilidad y compatibilidad
     export.py      carpeta final
-    onyx.py        paquete Xbox 360 GH3 (motor Onyx)
+    gh3xbox.py     GH3Live (Xbox 360): QB, PAK, FSB, STFS y gh3_custom_cache
     db.py          SQLite: proyectos, ajustes, historial
   ui/              interfaz PySide6
 tests/             pruebas + sintetizador de canciones

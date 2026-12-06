@@ -2,46 +2,63 @@
 
 ## Qué es «GH3Live»
 
-Lo encontré en el código fuente de Onyx Music Game Toolkit (github.com/mtolly/onyx). Al compilar una
-canción para Guitar Hero III en Xbox 360, Onyx genera un archivo llamado **`gh3live`**
-(`Onyx/CommandLine.hs`, `Onyx/Build/GuitarHero3.hs`). Es un **paquete STFS «LIVE» de Xbox 360** con:
+Es el nombre del archivo de canción de **Guitar Hero III para Xbox 360** que genera Onyx Music Game Toolkit
+(`…_gh3live`). Este programa lo **genera por sí mismo**, sin Onyx ni otros programas. El generador
+(`gh3live/core/gh3xbox.py`) es un port de esa parte de Onyx (GPL v3, ver `CREDITOS.md`).
 
-| Archivo dentro del paquete | Qué es |
+### Contenido del paquete
+
+Paquete **STFS «LIVE»** de Xbox 360: Title ID `415607F7` (Guitar Hero III), tipo de contenido `00000002`
+(contenido descargable), tablas de hash SHA-1 y firma en blanco (para consolas RGH/JTAG). Lleva 9 archivos:
+
+| Archivo | Contenido |
 |---|---|
-| `<id>.fsb.xen` / `<id>.dat.xen` | audio codificado en **XMA**, dentro de un FSB cifrado con la clave de GH3 |
-| `<id>_song.pak.xen` | la chart traducida a **QB** (formato de scripts de Neversoft) dentro de un PAK |
-| `dlNN.pak.xen`, `dlNN_text*.pak.xen` | registro de la canción en la lista de DLC, en 5 idiomas |
-| cabecera STFS | Title ID **415607F7** (Guitar Hero III), tipo de contenido 00000002, paquete LIVE |
+| `<id>.fsb.xen` | FSB3 v3.1 con 2 pistas MP3 (vista previa de 30 s y canción), 128 kbps, 48 kHz estéreo; cada byte con los bits invertidos y XOR con `5atu6w4zaw` |
+| `<id>.dat.xen` | índice: nº de pistas, tamaño del FSB y la clave QB de `<id>_preview` / `<id>_song` con su posición |
+| `<id>_song.pak.xen` | PAK con `songs\<id>.mid.qb`: notas de las 4 dificultades `[ms, duración, trastes]`, Star Power, `fretbars`, `timesig`, secciones (`markers`) |
+| `dlNNNNNNNNNN.pak.xen` | script de DLC de GH3 |
+| `dlNNNNNNNNNN_text.pak.xen` (+ `_f`, `_g`, `_i`, `_s`) | lista de canciones descargables («Temas descargados» en español) con título, artista, etc. |
 
-La app ejecuta este paso **automáticamente** con el motor de Onyx (línea de comandos), así no tienes que
-abrir ningún otro programa:
+Detalles de la conversión:
+
+* Las notas se escriben en milisegundos. Cada nota lleva una máscara de bits por traste (verde = 1, rojo = 2, amarillo = 4, azul = 8, naranja = 16). Los HOPO los calcula el juego.
+* GH3 necesita al menos 3 s antes de la primera nota. Si hace falta, se añaden compases de silencio al inicio del audio y de la chart.
+* Al final se pone una nota de relleno en la pista de ritmo para que la canción dure hasta que acabe el audio, igual que hace Onyx.
+* El audio va en MP3, una de las dos opciones de Onyx para Xbox (la otra es XMA). En algunos casos puede tener un pequeño retraso; si notas desfase, ajusta el offset en el editor.
+
+### gh3_custom_cache
+
+Cada paquete trae su propia lista de DLC, y GH3 se queda solo con la última que carga. Por eso, con varias
+canciones personalizadas solo verías una. **`gh3_custom_cache`** es otro paquete LIVE que reúne las listas
+de todas tus canciones (`dl2000000000_text*.pak.xen`, ordenadas por título).
+
+El programa lo rehace en cada exportación con **todas las canciones de tu biblioteca**. La biblioteca es la
+carpeta donde guardas tus `…_gh3live`; puedes apuntarla a la carpeta de las que ya tenías hechas con Onyx.
+También lo puedes crear a mano con **«Crear gh3_custom_cache con archivos que elija…»**.
+
+### En la consola
 
 ```
-onyx import "<Artista - Título>" --to proyecto          # lee notes.mid/notes.chart + song.ini + audio
-(la app añade a song.yml:  targets: { gh3: { game: gh3 } })
-onyx build proyecto/song.yml --target gh3 --to "<nombre>_gh3live"
+<Artista - Título> - Xbox 360 (copiar a la USB)/
+└── Content/0000000000000000/415607F7/00000002/
+    ├── <Título>_gh3live
+    └── gh3_custom_cache
 ```
 
-Después comprueba la cabecera del paquete (`LIVE`, Title ID 415607F7) y lo coloca en:
+Copia `Content` a la raíz de la USB en FAT32, reemplazando el `gh3_custom_cache` anterior, o al disco duro
+con Aurora/FTP en la misma ruta.
 
-```
-<Nombre> - Xbox 360 (copiar a la USB)/
-└── Content/0000000000000000/415607F7/00000002/<nombre>_gh3live
-```
+### Verificación
 
-Se copia `Content` a la raíz de una USB en FAT32 (o al disco duro con Aurora/FTP) y la canción aparece en
-GH3 entre las descargables, con las 4 dificultades. Requiere consola **RGH/JTAG**, porque los paquetes no
-están firmados por Microsoft.
+`tests/test_gh3xbox.py` comprueba:
 
-**Motor:** Onyx es software libre (GPL v3) de mtolly. La app **no lo incluye en su código**: la primera vez
-descarga `onyx-command-line-<versión>-windows-x64.zip` desde las *releases* oficiales de GitHub, lo
-guarda en `%APPDATA%\GH3LiveConverter\onyx\` y lo reutiliza. También puedes indicar tu propio
-`onyx.exe` desde Exportar.
+* que los archivos se escriben y se vuelven a leer idénticos;
+* que el script de DLC oficial se reescribe byte a byte igual;
+* los SHA-1 del STFS;
+* que las notas del paquete caen sobre los ataques del MP3 que va dentro;
+* el cache.
 
-**Por qué no se reimplementó:** generar `gh3live` requiere un codificador XMA (Onyx incluye uno nativo),
-el cifrado de FSB de Neversoft, el formato QB/PAK, la tabla de DLC en 5 idiomas y el firmado STFS.
-Reescribirlo sin poder probarlo en una consola real arriesgaba paquetes que el Xbox ignore en silencio.
-Usar el motor probado por la comunidad es lo más fiable.
+Falta probar el paquete en una consola real; es lo primero que hay que hacer con cada versión nueva.
 
 ## Carpeta intermedia (también se usa en PC)
 

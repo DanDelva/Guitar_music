@@ -77,24 +77,27 @@ Si hay errores que harían injugable la chart, no se exporta nada y se explica e
 
 ## 6. Pasar al Xbox 360
 
-Con la casilla **«Crear también el paquete listo para el Xbox 360»** activada (lo está por defecto), al
-exportar se crea además la carpeta **«<Artista - Título> - Xbox 360 (copiar a la USB)»**:
+Con la casilla **«Crear también el paquete GH3Live y el gh3_custom_cache»** activada (lo está por defecto),
+al exportar se crea la carpeta **«<Artista - Título> - Xbox 360 (copiar a la USB)»** con:
 
-1. Copia la carpeta `Content` que hay dentro a la **raíz** de tu memoria USB (FAT32). Debe quedar
-   `USB:\Content\0000000000000000\415607F7\00000002\<canción>_gh3live`.
-2. Conecta la USB al Xbox 360 (RGH/JTAG). También puedes copiarlo al disco duro con Aurora o por FTP en
-   `Hdd1:\Content\0000000000000000\415607F7\00000002\`.
-3. Abre Guitar Hero III: la canción aparece entre las descargables y en el juego eliges Fácil, Medio,
-   Difícil o Experto.
+* `Content\0000000000000000\415607F7\00000002\<Título>_gh3live`: la canción.
+* `…\00000002\gh3_custom_cache`: la lista de **todas** tus canciones personalizadas.
 
-La primera vez la app descarga el motor de Xbox 360 (Onyx, unos 60 MB) y lo guarda para siempre. También
-puedes hacerlo antes con **Descargar motor ahora**. Si el paso de Xbox 360 falla, la carpeta normal de la
-canción se conserva igual y se muestra el motivo.
+**Biblioteca:** pon en «Biblioteca de canciones GH3» la carpeta donde guardas tus `…_gh3live`, por ejemplo
+`C.Hechas`. Cada canción nueva se guarda ahí y el `gh3_custom_cache` se rehace con todas. Así el juego
+muestra la lista completa y no solo la última. Si quieres un cache con archivos concretos, usa **«Crear
+gh3_custom_cache con archivos que elija…»**.
+
+Para pasarlo:
+
+1. Copia la carpeta `Content` a la raíz de tu USB (FAT32). Si Windows pregunta, reemplaza el `gh3_custom_cache`.
+2. Conecta la USB al Xbox 360 con RGH/JTAG, o cópialo al disco duro con Aurora/FTP en la misma ruta.
+3. En Guitar Hero III la canción aparece entre las descargables con Fácil, Medio, Difícil y Experto.
 
 **Otros juegos:** la carpeta normal se juega en Clone Hero y YARG (cópiala en `Songs`) y en GH3 PC (con GHTCP).
 
 ## Línea de comandos (conversión por lotes)
 
 ```
-.venv\Scripts\python -m gh3live.cli "C:\Música\*.mp3" -o "C:\Canciones GH" --xbox
+.venv\Scripts\python -m gh3live.cli "C:\Música\*.mp3" -o "C:\Canciones GH" --xbox --biblioteca "C:\C.Hechas"
 ```

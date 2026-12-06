@@ -1,7 +1,7 @@
 """Exportación de la canción en una carpeta lista para Guitar Hero.
 
-Estructura generada (estándar de customs .chart / Clone Hero, la que importan GHTCP, FastGH3,
-Clone Hero, YARG y Onyx para crear paquetes de Xbox 360 / PS3):
+Estructura generada (estándar de customs .chart / Clone Hero: GHTCP, FastGH3, Clone Hero, YARG).
+Con xbox360=True además se crea el paquete GH3Live y el gh3_custom_cache (ver gh3xbox.py):
 
     <Artista - Título>/
         notes.chart     chart en texto (4 dificultades, Star Power, solos, secciones)
@@ -29,9 +29,8 @@ class ExportOptions:
     write_midi: bool = True
     ascii_names: bool = True           # nombres sin acentos: más seguro para GHTCP/Xbox
     allow_warnings: bool = True
-    xbox360: bool = False              # crear también el paquete LIVE de Guitar Hero III (motor Onyx)
-    onyx_path: str = ""                # ruta de onyx.exe; vacío = buscar o descargar
-    auto_download_onyx: bool = True
+    xbox360: bool = False              # crear también el paquete GH3Live de Guitar Hero III (Xbox 360)
+    xbox_library: str = ""             # carpeta con tus paquetes GH3 (para gh3_custom_cache); vacío = automática
 
 
 @dataclass
@@ -42,6 +41,9 @@ class ExportResult:
     package_report: object
     xbox_file: Path = None
     usb_folder: Path = None
+    cache_file: Path = None
+    cache_songs: int = 0
+    library: Path = None
     xbox_error: str = ""
 
 
@@ -161,22 +163,59 @@ def export_song(chart, info, out_root, analysis=None, options=None, progress=Non
     result = ExportResult(folder=folder, files=sorted(x.name for x in folder.iterdir()),
                           chart_report=rep, package_report=prep)
     if opts.xbox360:
-        from . import onyx
         from .errors import Cancelled, GH3Error
         try:
-            exe = onyx.find_onyx(opts.onyx_path)
-            if not exe:
-                if not opts.auto_download_onyx:
-                    raise ExportError("Falta el motor de Xbox 360 (Onyx). Indica la ruta de onyx.exe en Exportar.")
-                exe = onyx.download_onyx(sub_progress(full, 0.85, 0.9), cancel)
-            result.xbox_file, result.usb_folder = onyx.build_xbox360(folder, root, exe, sub_progress(full, 0.9, 1.0),
-                                                                      cancel)
+            export_xbox360(chart, info, root, analysis, opts, result, sub_progress(full, 0.85, 1.0), cancel)
         except Cancelled:
             raise
         except GH3Error as e:
             result.xbox_error = str(e)
     full(1.0, "Exportación completada")
     return result
+
+
+def export_xbox360(chart, info, root, analysis, opts, result, progress=None, cancel=None):
+    """Crea el paquete GH3Live y el gh3_custom_cache en la estructura de carpetas de la USB."""
+    from . import gh3xbox
+    p = progress or (lambda f, m="": None)
+    title = info.title or Path(info.path).stem
+    artist = info.artist or "Desconocido"
+    library = Path(opts.xbox_library) if opts.xbox_library else Path(root) / "Biblioteca GH3 Xbox 360"
+    library.mkdir(parents=True, exist_ok=True)
+    pkg_name = sanitize_name(title, "Cancion", ascii_only=True, max_len=40) + "_gh3live"
+    pkg = library / pkg_name
+    gh3xbox.build_gh3live(chart, info, pkg, preview_start=_preview(chart, analysis) + chart.offset_s,
+                          progress=sub_progress(p, 0, 0.8), cancel=cancel)
+    p(0.82, "Actualizando gh3_custom_cache…")
+    packages = gh3xbox.find_packages(library)
+    cache = library / "gh3_custom_cache"
+    result.cache_songs = gh3xbox.build_custom_cache(packages, cache)
+    usb = unique_dir(Path(root), sanitize_name(f"{artist} - {title}", "cancion", ascii_only=True)
+                     + " - Xbox 360 (copiar a la USB)")
+    dest = usb / "Content" / "0000000000000000" / f"{gh3xbox.GH3_TITLE_ID:08X}" / "00000002"
+    dest.mkdir(parents=True)
+    shutil.copy2(pkg, dest / pkg.name)
+    shutil.copy2(cache, dest / cache.name)
+    (usb / "LEEME - como pasarlo al Xbox 360.txt").write_text(_LEEME.format(pkg=pkg.name, n=result.cache_songs,
+                                                                          lib=library), encoding="utf-8")
+    result.xbox_file, result.usb_folder, result.cache_file, result.library = dest / pkg.name, usb, cache, library
+    p(1.0, "Paquete de Xbox 360 listo")
+
+
+_LEEME = (
+    "CÓMO PASAR LA CANCIÓN A TU XBOX 360 (Guitar Hero III)\r\n"
+    "=====================================================\r\n\r\n"
+    "1. Copia la carpeta «Content» de aquí a la RAÍZ de tu memoria USB (FAT32).\r\n"
+    "   Debe quedar: USB:\\Content\\0000000000000000\\415607F7\\00000002\\{pkg}\r\n"
+    "   y junto a él gh3_custom_cache. Si Windows pregunta, REEMPLAZA el gh3_custom_cache anterior.\r\n"
+    "2. Conecta la USB al Xbox 360 (o cópialo al disco duro con Aurora/FTP en la misma ruta).\r\n"
+    "3. Abre Guitar Hero III: la canción aparece en las canciones descargables con las 4\r\n"
+    "   dificultades (Fácil, Medio, Difícil y Experto).\r\n\r\n"
+    "gh3_custom_cache es la lista de TODAS tus canciones personalizadas ({n} ahora). Se arma con los\r\n"
+    "paquetes de tu biblioteca: {lib}\r\n"
+    "Si tienes canciones hechas con otros programas, pon esa carpeta como biblioteca en la app.\r\n\r\n"
+    "Requisito: consola con RGH/JTAG (los paquetes de canciones personalizadas no están firmados).\r\n"
+)
 
 
 def _preview(chart, analysis):

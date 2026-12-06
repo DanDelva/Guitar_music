@@ -41,8 +41,6 @@ def click(widget, x, y, button=Qt.LeftButton):
 
 
 def test_full_gui_flow(app, tmp_path, monkeypatch):
-    from pathlib import Path
-    monkeypatch.setenv("GH3_ONYX", str(Path(__file__).parent / "fake_onyx" / "onyx"))
     monkeypatch.setattr(QMessageBox, "warning", lambda *a, **k: pytest.fail(f"Aviso inesperado: {a[2]}"))
     monkeypatch.setattr(QMessageBox, "information", lambda *a, **k: None)
     song = make_song(tmp_path / "in")
@@ -99,9 +97,9 @@ def test_full_gui_flow(app, tmp_path, monkeypatch):
     for _ in range(5):
         app.processEvents()
     assert exp.last.name.endswith("(copiar a la USB)"), exp.last
-    gh3 = list((exp.last / "Content" / "0000000000000000" / "415607F7" / "00000002").iterdir())
-    assert len(gh3) == 1 and gh3[0].read_bytes()[:4] == b"LIVE"
-    song_dir = next(p for p in exp.last.parent.iterdir() if p.is_dir() and not p.name.endswith("USB)"))
+    gh3 = sorted(p.name for p in (exp.last / "Content" / "0000000000000000" / "415607F7" / "00000002").iterdir())
+    assert gh3 == ["Prueba Sintetica_gh3live", "gh3_custom_cache"]
+    song_dir = exp.last.parent / "GH3Live Tests - Prueba Sintetica"
     files = {p.name for p in song_dir.iterdir()}
     assert {"notes.chart", "notes.mid", "song.ini", "song.ogg"} <= files
     if shots:

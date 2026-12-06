@@ -431,18 +431,18 @@ class ExportPage(QWidget):
         lay = QVBoxLayout(inner)
         lay.setContentsMargins(24, 20, 24, 20)
         lay.setSpacing(14)
-        lay.addWidget(page_header("Exportar GH3Live", "Genera la carpeta de la canción con las 4 dificultades juntas "
-                                  "(Fácil, Medio, Difícil y Experto) en el formato de los customs de Guitar Hero "
-                                  "(notes.chart + notes.mid + song.ini + audio)."))
+        lay.addWidget(page_header("Exportar GH3Live", "Crea el paquete GH3Live para Guitar Hero III en Xbox 360 y la "
+                                  "carpeta de la canción para PC (Clone Hero, YARG, GH3 PC), siempre con las 4 "
+                                  "dificultades juntas (Fácil, Medio, Difícil y Experto)."))
         c1 = Card("Destino y opciones")
         self.out = QLineEdit(win.db.get("export_dir", str(Path.home() / "Canciones GH3Live")))
         b_browse = tool_button("Elegir…", "folder")
         b_browse.clicked.connect(self._browse)
         c1.lay.addWidget(HRow(QLabel("Carpeta de salida:"), self.out, b_browse))
         self.fmt = QComboBox()
-        self.fmt.addItem("OGG Vorbis (recomendado: Onyx, Clone Hero, GH3 PC)", "ogg")
+        self.fmt.addItem("OGG Vorbis (recomendado: Clone Hero, YARG, GH3 PC)", "ogg")
         self.fmt.addItem("MP3", "mp3")
-        self.chk_mid = QCheckBox("Incluir notes.mid (MIDI Harmonix: Onyx / Rock Band / GH2)")
+        self.chk_mid = QCheckBox("Incluir notes.mid (MIDI Harmonix: Rock Band / GH2 / Onyx)")
         self.chk_mid.setChecked(True)
         self.chk_ascii = QCheckBox("Nombres sin acentos ni símbolos (más seguro para Xbox 360 / GHTCP)")
         self.chk_ascii.setChecked(True)
@@ -475,27 +475,28 @@ class ExportPage(QWidget):
         c3.lay.addWidget(self.result)
         lay.addWidget(c3)
 
-        c4 = Card("Xbox 360 · Guitar Hero III")
-        self.chk_xbox = QCheckBox("Crear también el paquete listo para el Xbox 360 (archivo GH3Live)")
+        c4 = Card("Xbox 360 · Guitar Hero III (GH3Live)")
+        self.chk_xbox = QCheckBox("Crear también el paquete GH3Live y el gh3_custom_cache para el Xbox 360")
         self.chk_xbox.setChecked(bool(win.db.get("xbox360", True)))
         self.chk_xbox.toggled.connect(lambda v: win.db.set("xbox360", v))
         c4.lay.addWidget(self.chk_xbox)
-        expl = QLabel("El programa convierte el audio a XMA, traduce la chart al formato interno de Guitar Hero III "
-                      "y lo empaqueta como contenido descargable de Xbox 360, con las 4 dificultades. Te deja una "
-                      "carpeta <b>Content</b> lista para copiar a la raíz de tu memoria USB. Requiere consola "
-                      "con RGH/JTAG.")
+        expl = QLabel("El programa crea él mismo el archivo <b>…_gh3live</b>: audio MP3 cifrado, chart en el formato "
+                      "interno de Guitar Hero III con las 4 dificultades y paquete LIVE de Xbox 360. También rehace "
+                      "<b>gh3_custom_cache</b>, la lista que hace que el juego muestre <i>todas</i> tus canciones. "
+                      "Te deja una carpeta <b>Content</b> lista para copiar a la raíz de tu USB. Requiere RGH/JTAG.")
         expl.setWordWrap(True)
         expl.setTextFormat(Qt.RichText)
         c4.lay.addWidget(expl)
-        self.onyx_lbl = QLabel("")
-        self.onyx_lbl.setWordWrap(True)
-        self.onyx_lbl.setTextFormat(Qt.RichText)
-        c4.lay.addWidget(self.onyx_lbl)
-        self.b_dl = tool_button("Descargar motor ahora", "import")
-        self.b_dl.clicked.connect(self._download_engine)
-        b_onyx_browse = tool_button("Usar otro onyx.exe…", "folder")
-        b_onyx_browse.clicked.connect(self._browse_onyx)
-        c4.lay.addWidget(HRow(self.b_dl, b_onyx_browse, stretch_last=True))
+        self.lib = QLineEdit(win.db.get("xbox_library", ""))
+        self.lib.setPlaceholderText("Biblioteca automática (junto a la carpeta de salida)")
+        self.lib.setToolTip("Carpeta donde guardas todos tus paquetes GH3 (por ejemplo, la de tus canciones hechas). "
+                            "El gh3_custom_cache incluirá todas las canciones de esta carpeta.")
+        b_lib = tool_button("Elegir…", "folder")
+        b_lib.clicked.connect(self._browse_lib)
+        c4.lay.addWidget(HRow(QLabel("Biblioteca de canciones GH3:"), self.lib, b_lib))
+        self.b_cache = tool_button("Crear gh3_custom_cache con archivos que elija…", "list")
+        self.b_cache.clicked.connect(self._make_cache)
+        c4.lay.addWidget(HRow(self.b_cache, stretch_last=True))
         lay.addWidget(c4)
         lay.addStretch(1)
         outer = QVBoxLayout(self)
@@ -506,7 +507,7 @@ class ExportPage(QWidget):
     def refresh(self):
         has = self.win.editor is not None and not self.win.busy()
         self.b_exp.setEnabled(has)
-        self._engine_status()
+        self.b_cache.setEnabled(not self.win.busy())
         self.b_val.setEnabled(self.win.editor is not None)
 
     def _browse(self):
@@ -514,30 +515,36 @@ class ExportPage(QWidget):
         if d:
             self.out.setText(d)
 
-    def _engine(self):
-        from ..core import onyx
-        return onyx.find_onyx(self.win.db.get("onyx_path", ""))
+    def _browse_lib(self):
+        d = QFileDialog.getExistingDirectory(self, "Carpeta con tus paquetes GH3", self.lib.text() or str(Path.home()))
+        if d:
+            self.lib.setText(d)
+            self.win.db.set("xbox_library", d)
 
-    def _engine_status(self):
-        exe = self._engine()
-        if exe:
-            self.onyx_lbl.setText(f"<span style='color:{theme.OK}'>●</span> Motor de Xbox 360 (Onyx) listo: {exe}")
-            self.b_dl.setEnabled(False)
-        else:
-            self.onyx_lbl.setText(f"<span style='color:{theme.WARN}'>●</span> El motor de Xbox 360 (Onyx, gratuito) "
-                                  "se descargará automáticamente la primera vez que exportes (≈60 MB, solo una vez).")
-            self.b_dl.setEnabled(not self.win.busy())
+    def _make_cache(self):
+        from ..core import gh3xbox
+        files, _ = QFileDialog.getOpenFileNames(self, "Paquetes GH3 (…_gh3live) a incluir", self.lib.text() or "",
+                                                "Todos los archivos (*)")
+        if not files:
+            return
+        out, _ = QFileDialog.getSaveFileName(self, "Guardar gh3_custom_cache",
+                                             str(Path(files[0]).parent / "gh3_custom_cache"), "Todos (*)")
+        if not out:
+            return
 
-    def _browse_onyx(self):
-        f, _ = QFileDialog.getOpenFileName(self, "Ubicar onyx.exe", "", "Onyx (onyx.exe onyx);;Todos (*)")
-        if f:
-            self.win.db.set("onyx_path", f)
-            self._engine_status()
+        def job(prog, tok):
+            pkgs = [f for f in files if Path(f).name.lower() != "gh3_custom_cache"]
+            return gh3xbox.build_custom_cache(pkgs, out, prog), out
 
-    def _download_engine(self):
-        from ..core import onyx
-        self.win.run_task("Descargando motor de Xbox 360", lambda p, t: onyx.download_onyx(p, t),
-                          lambda exe: self._engine_status())
+        def done(res):
+            n, path = res
+            self.result.setText(f"<p><b style='color:{theme.OK}'>✔ gh3_custom_cache creado con {n} canciones.</b>"
+                                f"<br>{path}<br>Cópialo a USB:\\Content\\0000000000000000\\415607F7\\00000002\\ "
+                                "junto a los paquetes.</p>")
+            self.last = Path(path).parent
+            self.b_open.setEnabled(True)
+
+        self.win.run_task("Creando gh3_custom_cache", job, done)
 
     def show_report(self, issues):
         self.val_list.clear()
@@ -569,7 +576,8 @@ class ExportPage(QWidget):
         from ..core.export import ExportOptions, export_song
         opts = ExportOptions(audio_format=self.fmt.currentData(), write_midi=self.chk_mid.isChecked(),
                              ascii_names=self.chk_ascii.isChecked(), xbox360=self.chk_xbox.isChecked(),
-                             onyx_path=w.db.get("onyx_path", "") or "")
+                             xbox_library=self.lib.text().strip())
+        w.db.set("xbox_library", self.lib.text().strip())
         chart = w.editor.chart.clone()
         info, an, out = w.loaded.info, w.analysis, self.out.text()
 
@@ -586,17 +594,17 @@ class ExportPage(QWidget):
         html = (f"<p><b style='color:{theme.OK}'>✔ Canción exportada y verificada con las 4 dificultades.</b></p>"
                 f"<p>Carpeta (Clone Hero / YARG / GH3 PC): {res.folder}<br>Archivos: {files}</p>")
         if res.usb_folder:
-            html += (f"<p><b style='color:{theme.OK}'>✔ Paquete de Xbox 360 listo:</b> {res.xbox_file.name}</p>"
+            html += (f"<p><b style='color:{theme.OK}'>✔ GH3Live listo:</b> {res.xbox_file.name} "
+                     f"+ gh3_custom_cache ({res.cache_songs} "
+                     f"{'canción' if res.cache_songs == 1 else 'canciones'} en tu biblioteca)</p>"
                      f"<p>Copia la carpeta <b>Content</b> que está en<br>{res.usb_folder}<br>a la raíz de tu "
-                     "memoria USB y conéctala al Xbox 360. En Guitar Hero III aparece en las canciones "
-                     "descargables.</p>")
+                     "memoria USB (reemplaza el gh3_custom_cache anterior) y conéctala al Xbox 360.</p>")
             self.b_open.setText(" Abrir carpeta para la USB")
         elif res.xbox_error:
             html += f"<p><b style='color:#ff6b6b'>No se pudo crear el paquete de Xbox 360:</b><br>{res.xbox_error}</p>"
             self.b_open.setText(" Abrir carpeta")
         self.result.setText(html)
         self.win.db.log("exportar", str(res.usb_folder or res.folder))
-        self._engine_status()
 
     def _fail(self, msg):
         self.result.setText(f"<p><b style='color:#ff6b6b'>No se exportó.</b></p><p>{msg}</p>")

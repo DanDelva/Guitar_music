@@ -16,7 +16,9 @@ for pkg in ("librosa", "imageio_ffmpeg", "soxr", "lazy_loader", "audioread", "mi
     except Exception:
         pass
 hidden += ["sklearn.cluster", "sklearn.utils._typedefs", "sklearn.neighbors._partition_nodes",
-           "scipy.signal", "scipy.ndimage", "numba", "mutagen", "mido.backends", "yaml"]
+           "scipy.signal", "scipy.ndimage", "numba", "mutagen", "mido.backends"]
+
+datas += [(os.path.join(ROOT, "gh3live", "resources"), os.path.join("gh3live", "resources"))]
 
 a = Analysis(
     [os.path.join(ROOT, "run_app.py")],
