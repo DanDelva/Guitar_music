@@ -1,0 +1,9 @@
+# OPCIONAL: separación de instrumentos con IA (Demucs, modelo htdemucs_6s con pista de guitarra).
+# Ocupa ~2–3 GB. Sin esto la app funciona igual, analizando el audio original.
+#
+# Con tarjeta NVIDIA (más rápido), instala primero PyTorch con CUDA siguiendo https://pytorch.org
+#   p. ej.:  pip install torch torchaudio --index-url https://download.pytorch.org/whl/cu121
+# Después:
+torch>=2.1
+torchaudio>=2.1
+demucs>=4.0.1
